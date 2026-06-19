@@ -246,3 +246,161 @@
     border: 1rpx solid $color-primary;
   }
 }
+
+.modalMask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: $page-padding;
+}
+
+.modalContent {
+  background: $color-bg-card;
+  border-radius: $radius-xl;
+  padding: $spacing-xl;
+  width: 100%;
+  max-width: 600rpx;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modalTitle {
+  display: block;
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+  text-align: center;
+  margin-bottom: $spacing-xs;
+}
+
+.modalSubtitle {
+  display: block;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  text-align: center;
+  margin-bottom: $spacing-lg;
+}
+
+.modalActions {
+  display: flex;
+  gap: $spacing-md;
+  margin-top: $spacing-lg;
+}
+
+.modalBtn {
+  @include button-reset;
+  flex: 1;
+  height: $button-height-md;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+
+  &.modalBtnCancel {
+    background: $color-bg-hover;
+    color: $color-text-secondary;
+    border: none;
+  }
+
+  &.modalBtnConfirm {
+    background: $color-primary;
+    color: $color-text-white;
+    border: none;
+  }
+}
+
+.formGroup {
+  margin-bottom: $spacing-lg;
+}
+
+.formLabel {
+  display: block;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  margin-bottom: $spacing-sm;
+}
+
+.deptOptions {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.deptOption {
+  padding: $spacing-md;
+  background: $color-bg-page;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-md;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  transition: all 0.2s;
+
+  &.active {
+    border-color: $color-primary;
+    background: $color-primary-bg;
+    color: $color-primary;
+    font-weight: $font-weight-medium;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.formInput {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 $spacing-md;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  background: $color-bg-page;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-md;
+  box-sizing: border-box;
+
+  &:focus {
+    border-color: $color-primary;
+  }
+}
+
+.autoFillHint {
+  background: #F0FDF4;
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  border-left: 6rpx solid #10B981;
+}
+
+.autoFillTitle {
+  display: block;
+  font-size: $font-size-sm;
+  color: #065F46;
+  font-weight: $font-weight-medium;
+  margin-bottom: $spacing-xs;
+}
+
+.autoFillItem {
+  display: block;
+  font-size: 22rpx;
+  color: #047857;
+  line-height: 1.8;
+}
+
+.tipBox {
+  background: #FEF3C7;
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  border-left: 6rpx solid #F59E0B;
+}
+
+.tipText {
+  font-size: $font-size-sm;
+  color: #92400E;
+  line-height: 1.6;
+}

@@ -144,6 +144,81 @@
   margin-top: $spacing-sm;
 }
 
+.titleWithSaved {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+}
+
+.savedTag {
+  font-size: 20rpx;
+  color: $color-alert-low;
+  background: $color-alert-low-bg;
+  padding: 2rpx 12rpx;
+  border-radius: $radius-xs;
+  animation: fadeInOut 2s ease-in-out;
+}
+
+@keyframes fadeInOut {
+  0% { opacity: 0; transform: translateY(-5rpx); }
+  20% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.resultLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+}
+
+.editHint {
+  font-size: 20rpx;
+  color: $color-text-tertiary;
+}
+
+.screenshotsGrid {
+  display: flex;
+  gap: $spacing-sm;
+  margin-top: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.screenshotItem {
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
+}
+
+.screenshotImg {
+  width: 100%;
+  height: 100%;
+  border-radius: $radius-sm;
+  object-fit: cover;
+}
+
+.removeBtn {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  width: 40rpx;
+  height: 40rpx;
+  background: rgba(220, 38, 38, 0.9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.removeText {
+  color: $color-text-white;
+  font-size: 28rpx;
+  line-height: 1;
+  font-weight: bold;
+}
+
 .btn {
   @include button-reset;
   height: $button-height-sm;
@@ -168,5 +243,11 @@
     background: $color-bg-card;
     color: $color-primary;
     border: 1rpx solid $color-primary;
+  }
+
+  &.btnGhost {
+    background: transparent;
+    color: $color-text-secondary;
+    border: 1rpx solid $color-border;
   }
 }

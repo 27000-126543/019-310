@@ -6,6 +6,10 @@ export type TaskStatus = 'pending' | 'processing' | 'completed';
 
 export type TaskStepStatus = 'pending' | 'in_progress' | 'completed';
 
+export type EscalationStatus = 'pending' | 'processing' | 'resolved' | 'rejected';
+
+export type EscalationDepartment = 'brand_pr' | 'consumer_protection' | 'branch_office';
+
 export interface HotWord {
   id: string;
   keyword: string;
@@ -43,6 +47,19 @@ export interface TaskStep {
   operator?: string;
 }
 
+export interface EscalationRecord {
+  id: string;
+  taskId: string;
+  department: EscalationDepartment;
+  departmentName: string;
+  reason: string;
+  status: EscalationStatus;
+  requestTime: string;
+  responseTime?: string;
+  responseNote?: string;
+  handler?: string;
+}
+
 export interface DisposalTask {
   id: string;
   hotwordId: string;
@@ -57,11 +74,15 @@ export interface DisposalTask {
   deadline: string;
   operator: string;
   description: string;
+  customerDemand?: string;
+  suggestedResponse?: string;
+  sourceHotword?: HotWord;
   escalation?: {
     escalated: boolean;
     department?: string;
     reason?: string;
     time?: string;
+    escalationId?: string;
   };
 }
 
@@ -77,6 +98,8 @@ export interface VisitRecord {
   operator: string;
   status: 'satisfied' | 'partially_satisfied' | 'unsatisfied';
   followUp?: string;
+  conclusion?: string;
+  stepsSummary?: string;
 }
 
 export const sourceTextMap: Record<SourceType, string> = {
@@ -95,4 +118,17 @@ export const statusTextMap: Record<TaskStatus, string> = {
   pending: '待处理',
   processing: '处理中',
   completed: '已完成'
+};
+
+export const escalationDeptMap: Record<EscalationDepartment, string> = {
+  brand_pr: '品牌公关部',
+  consumer_protection: '消保部门',
+  branch_office: '分行办公室'
+};
+
+export const escalationStatusMap: Record<EscalationStatus, string> = {
+  pending: '待处理',
+  processing: '处理中',
+  resolved: '已解决',
+  rejected: '已驳回'
 };

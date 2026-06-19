@@ -1,9 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { View, Text, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
+import { useAppStore } from '@/store';
 import TaskCard from '@/components/TaskCard';
-import { tasksData } from '@/data/tasks';
 import type { DisposalTask, TaskStatus } from '@/types';
 import styles from './index.module.scss';
 
@@ -18,18 +18,26 @@ const tabs: { key: TabType; label: string }[] = [
 
 const TasksPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('all');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const tasks = useAppStore(state => state.tasks);
+
+  useDidShow(() => {
+    setRefreshKey(k => k + 1);
+    console.log('[TasksPage] useDidShow, tasks count:', tasks.length);
+  });
 
   const counts = useMemo(() => {
     return {
-      all: tasksData.length,
-      pending: tasksData.filter(t => t.status === 'pending').length,
-      processing: tasksData.filter(t => t.status === 'processing').length,
-      completed: tasksData.filter(t => t.status === 'completed').length
+      all: tasks.length,
+      pending: tasks.filter(t => t.status === 'pending').length,
+      processing: tasks.filter(t => t.status === 'processing').length,
+      completed: tasks.filter(t => t.status === 'completed').length
     };
-  }, []);
+  }, [tasks]);
 
   const filteredTasks = useMemo(() => {
-    let list = [...tasksData];
+    let list = [...tasks];
     if (activeTab !== 'all') {
       list = list.filter(t => t.status === activeTab);
     }
@@ -45,28 +53,34 @@ const TasksPage: React.FC = () => {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
     return list;
-  }, [activeTab]);
+  }, [activeTab, tasks, refreshKey]);
 
-  const onRefresh = () => {
+  const onRefresh = useCallback(() => {
     Taro.showLoading({ title: '刷新中...' });
     setTimeout(() => {
       Taro.hideLoading();
       Taro.stopPullDownRefresh();
-    }, 1000);
-  };
+      setRefreshKey(k => k + 1);
+    }, 800);
+  }, []);
 
   React.useEffect(() => {
     Taro.eventCenter.on('__taroPullDownRefresh', onRefresh);
     return () => {
       Taro.eventCenter.off('__taroPullDownRefresh', onRefresh);
     };
-  }, []);
+  }, [onRefresh]);
 
   return (
     <View className={styles.container}>
       <View className={styles.header}>
         <View className={styles.titleRow}>
           <Text className={styles.title}>处置清单</Text>
+          {counts.pending > 0 && (
+            <View className={styles.pendingDot}>
+              <Text className={styles.pendingText}>{counts.pending} 项待办</Text>
+            </View>
+          )}
         </View>
 
         <View className={styles.summaryCards}>
@@ -107,6 +121,7 @@ const TasksPage: React.FC = () => {
           <View className={styles.empty}>
             <Text className={styles.emptyIcon}>📋</Text>
             <Text className={styles.emptyText}>暂无任务</Text>
+            <Text className={styles.emptySub}>去热词雷达发现潜在投诉风险</Text>
           </View>
         ) : (
           filteredTasks.map(task => (

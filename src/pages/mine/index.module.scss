@@ -160,6 +160,25 @@
   margin-left: $spacing-sm;
 }
 
+.menuBadge {
+  min-width: 36rpx;
+  height: 36rpx;
+  padding: 0 10rpx;
+  background: $color-alert-high;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: $spacing-sm;
+}
+
+.menuBadgeText {
+  font-size: 20rpx;
+  color: $color-text-white;
+  font-weight: $font-weight-bold;
+  line-height: 1;
+}
+
 .logoutBtn {
   @include button-reset;
   margin: $spacing-xl $page-padding 0;
@@ -176,5 +195,134 @@
 
   &:active {
     background: $color-alert-high-bg;
+  }
+}
+
+.escalationStat {
+  position: relative;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+
+  .quickStatNum {
+    color: #D97706;
+  }
+
+  .quickStatLabel {
+    color: #92400E;
+  }
+}
+
+.escalationBadge {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
+  width: 32rpx;
+  height: 32rpx;
+  background: $color-alert-high;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2rpx 8rpx rgba(220, 38, 38, 0.3);
+}
+
+.escalationBadgeText {
+  font-size: 20rpx;
+  color: $color-text-white;
+  font-weight: $font-weight-bold;
+  line-height: 1;
+}
+
+.drawerMask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.drawerContent {
+  background: $color-bg-page;
+  border-radius: $radius-xl $radius-xl 0 0;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-lg $spacing-xl;
+  border-bottom: 1rpx solid $color-divider;
+  background: $color-bg-card;
+  border-radius: $radius-xl $radius-xl 0 0;
+}
+
+.drawerTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+}
+
+.drawerClose {
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $color-bg-hover;
+  border-radius: 50%;
+}
+
+.drawerCloseText {
+  font-size: 36rpx;
+  color: $color-text-secondary;
+  line-height: 1;
+}
+
+.drawerBody {
+  flex: 1;
+  padding: $spacing-md $spacing-xl;
+  overflow-y: auto;
+}
+
+.empty {
+  padding: 120rpx 0;
+  text-align: center;
+
+  .emptyIcon {
+    font-size: 80rpx;
+    opacity: 0.3;
+    display: block;
+    margin-bottom: $spacing-md;
+  }
+
+  .emptyText {
+    font-size: $font-size-md;
+    color: $color-text-tertiary;
+    display: block;
+  }
+
+  .emptySub {
+    font-size: $font-size-sm;
+    color: $color-text-tertiary;
+    opacity: 0.7;
+    display: block;
+    margin-top: $spacing-xs;
   }
 }

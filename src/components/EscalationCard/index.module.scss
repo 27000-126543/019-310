@@ -1,0 +1,112 @@
+@use '@/styles/variables.scss' as *;
+
+.card {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  margin-bottom: $spacing-md;
+  overflow: hidden;
+  box-shadow: $shadow-card;
+  transition: all $transition-base;
+
+  &:active {
+    transform: scale(0.99);
+    opacity: 0.95;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-md $spacing-lg;
+  background: linear-gradient(90deg, $color-primary-bg 0%, transparent 100%);
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.deptName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.statusTag {
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: 22rpx;
+
+  &.pending {
+    background: #FEF3C7;
+    color: #D97706;
+  }
+  &.processing {
+    background: #DBEAFE;
+    color: #2563EB;
+  }
+  &.resolved {
+    background: #D1FAE5;
+    color: #059669;
+  }
+  &.rejected {
+    background: #FEE2E2;
+    color: #DC2626;
+  }
+}
+
+.content {
+  padding: $spacing-md $spacing-lg;
+}
+
+.row {
+  display: flex;
+  margin-bottom: $spacing-xs;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.label {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+  width: 120rpx;
+  flex-shrink: 0;
+}
+
+.value {
+  font-size: 22rpx;
+  color: $color-text-secondary;
+  flex: 1;
+  line-height: 1.5;
+}
+
+.responseBox {
+  margin-top: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  background: $color-bg-page;
+  border-radius: $radius-sm;
+  border-left: 4rpx solid $color-primary;
+}
+
+.responseLabel {
+  display: block;
+  font-size: 20rpx;
+  color: $color-text-tertiary;
+  margin-bottom: 4rpx;
+}
+
+.responseText {
+  font-size: 22rpx;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.footer {
+  padding: $spacing-sm $spacing-lg;
+  border-top: 1rpx solid $color-divider;
+  background: $color-bg-page;
+}
+
+.hint {
+  font-size: 20rpx;
+  color: $color-primary;
+}
