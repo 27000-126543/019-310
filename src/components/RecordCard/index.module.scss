@@ -1,0 +1,150 @@
+@use '@/styles/variables.scss' as *;
+
+.card {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+
+  transition: all $transition-base;
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-sm;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.hotword {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+}
+
+.status {
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: 22rpx;
+  font-weight: $font-weight-medium;
+
+  &.statusSatisfied {
+    background: $color-alert-low-bg;
+    color: $color-alert-low;
+  }
+  &.statusPartial {
+    background: $color-alert-medium-bg;
+    color: $color-alert-medium;
+  }
+  &.statusUnsatisfied {
+    background: $color-alert-high-bg;
+    color: $color-alert-high;
+  }
+}
+
+.time {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+}
+
+.customerInfo {
+  margin-bottom: $spacing-sm;
+}
+
+.customerName {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $color-text-secondary;
+}
+
+.branch {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  margin-left: 8rpx;
+}
+
+.satisfaction {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-md;
+}
+
+.satisfactionLabel {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  margin-right: 8rpx;
+}
+
+.stars {
+  display: flex;
+  gap: 4rpx;
+  margin-right: 8rpx;
+}
+
+.star {
+  font-size: 28rpx;
+  color: $color-text-disabled;
+
+  &.starActive {
+    color: #F59E0B;
+  }
+}
+
+.satisfactionNum {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-text-secondary;
+}
+
+.result {
+  background: $color-bg-page;
+  padding: $spacing-md;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-sm;
+}
+
+.resultText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: $line-height-normal;
+}
+
+.followUp {
+  background: $color-primary-bg;
+  padding: $spacing-md;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-md;
+}
+
+.followUpLabel {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $color-primary;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.followUpText {
+  font-size: $font-size-sm;
+  color: $color-primary-dark;
+}
+
+.footer {
+  padding-top: $spacing-sm;
+  border-top: 1rpx solid $color-divider;
+}
+
+.operator {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+}

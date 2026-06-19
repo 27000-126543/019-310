@@ -1,0 +1,203 @@
+@use '@/styles/variables.scss' as *;
+
+.container {
+  min-height: 100vh;
+  background: $color-bg-page;
+  padding-bottom: 200rpx;
+}
+
+.header {
+  background: linear-gradient(180deg, $color-primary 0%, $color-primary-dark 100%);
+  padding: $spacing-lg $page-padding $spacing-xl;
+  color: $color-text-white;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-md;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.title {
+  font-size: $font-size-xxl;
+  font-weight: $font-weight-bold;
+}
+
+.statusTag {
+  padding: 6rpx 20rpx;
+  border-radius: $radius-xs;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.customerInfo {
+  display: flex;
+  gap: $spacing-lg;
+  flex-wrap: wrap;
+  margin-bottom: $spacing-sm;
+}
+
+.customerItem {
+  font-size: $font-size-sm;
+  opacity: 0.9;
+}
+
+.metaInfo {
+  font-size: 22rpx;
+  opacity: 0.75;
+  display: flex;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.content {
+  padding: $spacing-md $page-padding 0;
+  margin-top: -40rpx;
+  position: relative;
+  z-index: 2;
+}
+
+.section {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-md;
+}
+
+.sectionTitleIcon {
+  width: 8rpx;
+  height: 32rpx;
+  background: $color-primary;
+  border-radius: 4rpx;
+  margin-right: $spacing-sm;
+}
+
+.sectionTitleText {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.descText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: $line-height-loose;
+}
+
+.infoRow {
+  display: flex;
+  margin-bottom: $spacing-sm;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.infoLabel {
+  width: 140rpx;
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  flex-shrink: 0;
+}
+
+.infoValue {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.stepsList {
+  padding: $spacing-xs 0;
+}
+
+.escalationBox {
+  background: $color-alert-high-bg;
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  border-left: 6rpx solid $color-alert-high;
+}
+
+.escalationTitle {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-alert-high;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.escalationRow {
+  display: flex;
+  margin-bottom: 4rpx;
+}
+
+.escalationLabel {
+  font-size: 22rpx;
+  color: $color-alert-high;
+  width: 120rpx;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.escalationValue {
+  font-size: 22rpx;
+  color: $color-alert-high;
+  flex: 1;
+}
+
+.bottomBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: $color-bg-card;
+  padding: $spacing-md $page-padding;
+  padding-bottom: calc(#{$spacing-md} + env(safe-area-inset-bottom));
+  display: flex;
+  gap: $spacing-md;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.08);
+  z-index: 100;
+}
+
+.btn {
+  @include button-reset;
+  flex: 1;
+  height: $button-height-md;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+
+  &.btnPrimary {
+    background: $color-primary;
+    color: $color-text-white;
+    border: none;
+  }
+
+  &.btnDanger {
+    background: $color-alert-high;
+    color: $color-text-white;
+    border: none;
+  }
+
+  &.btnSecondary {
+    background: $color-bg-card;
+    color: $color-primary;
+    border: 1rpx solid $color-primary;
+  }
+}

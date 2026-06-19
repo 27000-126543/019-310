@@ -1,0 +1,163 @@
+@use '@/styles/variables.scss' as *;
+
+.card {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+
+  transition: all $transition-base;
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.99);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-sm;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.hotword {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+}
+
+.status {
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: 22rpx;
+  font-weight: $font-weight-medium;
+
+  &.statusPending {
+    background: $color-alert-high-bg;
+    color: $color-alert-high;
+  }
+  &.statusProcessing {
+    background: $color-primary-bg;
+    color: $color-primary;
+  }
+  &.statusCompleted {
+    background: $color-alert-low-bg;
+    color: $color-alert-low;
+  }
+}
+
+.customer {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.branch {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  display: block;
+  margin-bottom: $spacing-md;
+}
+
+.description {
+  background: $color-bg-page;
+  padding: $spacing-md;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-md;
+}
+
+.descriptionText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: $line-height-normal;
+}
+
+.escalation {
+  background: $color-alert-high-bg;
+  padding: $spacing-md;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-md;
+}
+
+.escalationLabel {
+  display: block;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-alert-high;
+  margin-bottom: 4rpx;
+}
+
+.escalationText {
+  font-size: 24rpx;
+  color: $color-alert-high;
+}
+
+.progress {
+  margin-bottom: $spacing-md;
+}
+
+.progressBar {
+  height: 12rpx;
+  background: $color-bg-page;
+  border-radius: 6rpx;
+  overflow: hidden;
+  margin-bottom: $spacing-sm;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 6rpx;
+  transition: width $transition-slow;
+
+  &.progressLow {
+    background: $color-alert-high;
+  }
+  &.progressMid {
+    background: $color-alert-medium;
+  }
+  &.progressHigh {
+    background: $color-alert-low;
+  }
+}
+
+.progressText {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+}
+
+.footer {
+  display: flex;
+  padding-top: $spacing-md;
+  border-top: 1rpx solid $color-divider;
+  gap: $spacing-lg;
+  margin-bottom: $spacing-sm;
+}
+
+.footerItem {
+  flex: 1;
+}
+
+.footerLabel {
+  display: block;
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+  margin-bottom: 4rpx;
+}
+
+.footerValue {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.createdAt {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+}

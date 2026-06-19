@@ -1,0 +1,126 @@
+@use '@/styles/variables.scss' as *;
+
+.card {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+  position: relative;
+  overflow: hidden;
+  border-left: 6rpx solid transparent;
+
+  &.high {
+    border-left-color: $color-alert-high;
+  }
+  &.medium {
+    border-left-color: $color-alert-medium;
+  }
+  &.low {
+    border-left-color: $color-alert-low;
+  }
+
+  transition: all $transition-base;
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.99);
+  }
+}
+
+.header {
+  margin-bottom: $spacing-md;
+}
+
+.keywordRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-sm;
+}
+
+.keyword {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+}
+
+.countRow {
+  display: flex;
+  align-items: baseline;
+}
+
+.count {
+  font-size: 44rpx;
+  font-weight: $font-weight-bold;
+  color: $color-primary;
+  line-height: 1;
+  margin-right: 8rpx;
+}
+
+.countLabel {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  margin-right: $spacing-md;
+}
+
+.trend {
+  display: inline-flex;
+  align-items: center;
+  padding: 2rpx 12rpx;
+  border-radius: $radius-xs;
+  font-size: 22rpx;
+  font-weight: $font-weight-medium;
+
+  &.trendUp {
+    background: $color-alert-high-bg;
+    color: $color-alert-high;
+  }
+  &.trendDown {
+    background: $color-alert-low-bg;
+    color: $color-alert-low;
+  }
+  &.trendStable {
+    background: $color-bg-hover;
+    color: $color-text-secondary;
+  }
+}
+
+.sources {
+  display: flex;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.branches {
+  margin-bottom: $spacing-md;
+}
+
+.branchesLabel {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.branchesText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: $spacing-md;
+  border-top: 1rpx solid $color-divider;
+}
+
+.time {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+}
+
+.arrow {
+  font-size: $font-size-sm;
+  color: $color-primary;
+  font-weight: $font-weight-medium;
+}

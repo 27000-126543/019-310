@@ -1,0 +1,53 @@
+@use '@/styles/variables.scss' as *;
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: $radius-xs;
+  white-space: nowrap;
+
+  &.sm {
+    padding: 2rpx 12rpx;
+    .text {
+      font-size: 20rpx;
+    }
+    .count {
+      font-size: 20rpx;
+      margin-left: 6rpx;
+    }
+  }
+
+  &.md {
+    padding: 4rpx 16rpx;
+    .text {
+      font-size: $font-size-sm;
+    }
+    .count {
+      font-size: $font-size-sm;
+      margin-left: 8rpx;
+    }
+  }
+
+  &.service {
+    background: $color-source-service-bg;
+    color: $color-source-service;
+  }
+
+  &.social {
+    background: $color-source-social-bg;
+    color: $color-source-social;
+  }
+
+  &.forum {
+    background: $color-source-forum-bg;
+    color: $color-source-forum;
+  }
+}
+
+.text {
+  font-weight: $font-weight-medium;
+}
+
+.count {
+  font-weight: $font-weight-semibold;
+}
