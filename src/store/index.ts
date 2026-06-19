@@ -191,8 +191,22 @@ let initialTasks: DisposalTask[];
 let initialEscalations: EscalationRecord[];
 
 if (loaded?.tasks?.length) {
-  initialTasks = loaded.tasks;
-  initialEscalations = loaded.escalations || [];
+  const existingEscalations = loaded.escalations || [];
+  const existingTaskIds = new Set(existingEscalations.map(e => e.taskId));
+  
+  const tasksMissingEsc = loaded.tasks.filter(
+    t => t.escalation?.escalated && !existingTaskIds.has(t.id)
+  );
+  
+  if (tasksMissingEsc.length > 0) {
+    const { tasks: tasksWithEsc, escalations: escFromTasks } = buildInitialEscalationsFromTasks(loaded.tasks);
+    initialTasks = tasksWithEsc;
+    const newEscalations = escFromTasks.filter(e => !existingTaskIds.has(e.taskId));
+    initialEscalations = [...existingEscalations, ...newEscalations];
+  } else {
+    initialTasks = loaded.tasks;
+    initialEscalations = existingEscalations;
+  }
 } else {
   const baseTasks = tasksData.map(t => ({
     ...t,
@@ -737,3 +751,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   }
 }));
+
+const initialEscCount = loaded?.escalations?.length || 0;
+const finalEscCount = initialEscalations.length;
+const taskCountBefore = loaded?.tasks?.length || 0;
+const tasksNeedUpgrade = taskCountBefore > 0
+  ? loaded!.tasks.filter(t => t.escalation?.escalated && !t.escalation?.escalationId).length
+  : 0;
+
+if (loaded && (finalEscCount > initialEscCount || tasksNeedUpgrade > 0)) {
+  console.log('[Store] 补齐存量升级数据，自动持久化');
+  useAppStore.getState().persist();
+}
