@@ -128,7 +128,20 @@ export interface FollowUpRecord {
   resultSatisfaction?: number;
   status: FollowUpStatus;
   contactMethod?: 'phone' | 'onsite' | 'wechat' | 'other';
+  actualResult?: string;
+  completedAt?: string;
 }
+
+export const timelineRoles = [
+  { value: 'branch_manager', label: '网点负责人' },
+  { value: 'service_supervisor', label: '客服主管' },
+  { value: 'consumer_protection', label: '消保部门' },
+  { value: 'brand_pr', label: '品牌公关' },
+  { value: 'legal', label: '法务合规' },
+  { value: 'other', label: '其他' }
+] as const;
+
+export type TimelineRole = typeof timelineRoles[number]['value'];
 
 export interface VisitRecord {
   id: string;

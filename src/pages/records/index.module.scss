@@ -485,6 +485,27 @@
   }
 }
 
+.followUpActualResult {
+  padding: $spacing-sm;
+  background: #ECFDF5;
+  border-radius: $radius-xs;
+  margin-bottom: $spacing-xs;
+}
+
+.followUpActualResultLabel {
+  display: block;
+  font-size: 20rpx;
+  color: #065F46;
+  font-weight: $font-weight-medium;
+  margin-bottom: 4rpx;
+}
+
+.followUpActualResultText {
+  font-size: 22rpx;
+  color: #065F46;
+  line-height: 1.6;
+}
+
 .followUpFooter {
   display: flex;
   align-items: center;
@@ -507,4 +528,33 @@
   color: $color-text-white;
   border-radius: $radius-xs;
   font-size: 20rpx;
+}
+
+.formGroup {
+  margin-bottom: $spacing-lg;
+}
+
+.formLabel {
+  display: block;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  margin-bottom: $spacing-sm;
+}
+
+.formTextarea {
+  width: 100%;
+  min-height: 160rpx;
+  padding: $spacing-md;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  background: $color-bg-page;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-md;
+  box-sizing: border-box;
+  line-height: 1.6;
+
+  &:focus {
+    border-color: $color-primary;
+  }
 }

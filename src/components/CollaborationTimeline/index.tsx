@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Button } from '@tarojs/components';
 import classnames from 'classnames';
 import type { CollaborationTimelineItem, TimelineType } from '@/types';
+import { timelineRoles } from '@/types';
 import { formatDateTime } from '@/utils';
 import styles from './index.module.scss';
 
@@ -22,6 +23,20 @@ const typeIconMap: Record<TimelineType, string> = {
   internal: '🔒',
   customer_script: '💬',
   system: '⚙️'
+};
+
+const roleClassMap: Record<string, string> = {
+  branch_manager: 'branch',
+  service_supervisor: 'service',
+  consumer_protection: 'consumer',
+  brand_pr: 'brand',
+  legal: 'legal',
+  other: 'other'
+};
+
+const getRoleValueByLabel = (label: string): string => {
+  const found = timelineRoles.find(r => r.label === label);
+  return found ? found.value : 'other';
 };
 
 const CollaborationTimeline: React.FC<CollaborationTimelineProps> = ({
@@ -57,42 +72,47 @@ const CollaborationTimeline: React.FC<CollaborationTimelineProps> = ({
             <Text className={styles.emptyText}>暂无协同记录</Text>
           </View>
         ) : (
-          sorted.map(item => (
-            <View key={item.id} className={styles.item}>
-              <View className={styles.connector}>
-                <View className={classnames(styles.dot, styles[typeClassMap[item.type]])}>
-                  <Text className={styles.dotIcon}>{typeIconMap[item.type]}</Text>
-                </View>
-                <View className={styles.line} />
-              </View>
-
-              <View className={styles.content}>
-                <View className={styles.header}>
-                  <View className={classnames(styles.typeTag, styles[typeClassMap[item.type]])}>
-                    <Text>{item.typeName}</Text>
+          sorted.map(item => {
+            const roleValue = getRoleValueByLabel(item.role || '其他');
+            return (
+              <View key={item.id} className={styles.item}>
+                <View className={styles.connector}>
+                  <View className={classnames(styles.dot, styles[typeClassMap[item.type]])}>
+                    <Text className={styles.dotIcon}>{typeIconMap[item.type]}</Text>
                   </View>
-                  <Text className={styles.time}>{formatDateTime(item.time)}</Text>
+                  <View className={styles.line} />
                 </View>
 
-                <View className={styles.meta}>
-                  <Text className={styles.author}>{item.author}</Text>
-                  <Text className={styles.role}>· {item.role}</Text>
-                </View>
-
-                <View className={classnames(styles.body, styles[typeClassMap[item.type]])}>
-                  <Text className={styles.bodyText}>{item.content}</Text>
-                </View>
-
-                {item.attachments && item.attachments.length > 0 && (
-                  <View className={styles.attachments}>
-                    {item.attachments.map((path, i) => (
-                      <Text key={i} className={styles.attachText}>📎 附件{i + 1}</Text>
-                    ))}
+                <View className={styles.content}>
+                  <View className={styles.header}>
+                    <View className={classnames(styles.typeTag, styles[typeClassMap[item.type]])}>
+                      <Text>{item.typeName}</Text>
+                    </View>
+                    <View className={classnames(styles.roleTag, styles[`role-${roleClassMap[roleValue]}`])}>
+                      <Text>{item.role}</Text>
+                    </View>
+                    <Text className={styles.time}>{formatDateTime(item.time)}</Text>
                   </View>
-                )}
+
+                  <View className={styles.meta}>
+                    <Text className={styles.author}>{item.author}</Text>
+                  </View>
+
+                  <View className={classnames(styles.body, styles[typeClassMap[item.type]])}>
+                    <Text className={styles.bodyText}>{item.content}</Text>
+                  </View>
+
+                  {item.attachments && item.attachments.length > 0 && (
+                    <View className={styles.attachments}>
+                      {item.attachments.map((path, i) => (
+                        <Text key={i} className={styles.attachText}>📎 附件{i + 1}</Text>
+                      ))}
+                    </View>
+                  )}
+                </View>
               </View>
-            </View>
-          ))
+            );
+          })
         )}
       </View>
     </View>

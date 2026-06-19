@@ -2,8 +2,8 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { View, Text, Button, Textarea } from '@tarojs/components';
 import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import { useAppStore } from '@/store';
-import type { DisposalTask, EscalationDepartment, EscalationStatus, TimelineType } from '@/types';
-import { escalationDeptMap, escalationStatusMap, escalationStageOrder, statusTextMap } from '@/types';
+import type { DisposalTask, EscalationDepartment, EscalationStatus, TimelineType, TimelineRole } from '@/types';
+import { escalationDeptMap, escalationStatusMap, escalationStageOrder, statusTextMap, timelineRoles } from '@/types';
 import AlertLevelTag from '@/components/AlertLevelTag';
 import StepItem from '@/components/StepItem';
 import CollaborationTimeline from '@/components/CollaborationTimeline';
@@ -40,6 +40,7 @@ const TaskDetailPage: React.FC = () => {
   const [showTimelineModal, setShowTimelineModal] = useState(false);
   const [timelineType, setTimelineType] = useState<TimelineType>('internal');
   const [timelineContent, setTimelineContent] = useState('');
+  const [timelineRole, setTimelineRole] = useState<TimelineRole>('branch_manager');
 
   const [showEscalationStageModal, setShowEscalationStageModal] = useState(false);
   const [nextEscalationStage, setNextEscalationStage] = useState<EscalationStatus>('accepted');
@@ -157,7 +158,8 @@ const TaskDetailPage: React.FC = () => {
       return;
     }
     if (!task) return;
-    addTimelineItem(task.id, timelineType, timelineContent);
+    const roleLabel = timelineRoles.find(r => r.value === timelineRole)?.label || '其他';
+    addTimelineItem(task.id, timelineType, timelineContent, '当前用户', roleLabel);
     setShowTimelineModal(false);
     setTimelineContent('');
     Taro.showToast({ title: '已添加', icon: 'success' });
@@ -498,6 +500,24 @@ const TaskDetailPage: React.FC = () => {
                   {timelineType === 'internal' ? '内部备注' : '客户话术'}
                 </Text>
               </View>
+            </View>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>发送角色</Text>
+              <View className={styles.roleOptions}>
+                {timelineRoles.map(role => (
+                  <View
+                    key={role.value}
+                    className={`${styles.roleOption} ${timelineRole === role.value ? 'active' : ''}`}
+                    onClick={() => setTimelineRole(role.value)}
+                  >
+                    <Text>{role.label}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View className={styles.formGroup}>
               <View className={styles.textareaWrapper}>
                 <Textarea
                   className={styles.formTextarea}

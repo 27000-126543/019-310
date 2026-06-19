@@ -117,8 +117,13 @@
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: $spacing-xs;
+  flex-wrap: wrap;
   margin-bottom: $spacing-xs;
+
+  .time {
+    margin-left: auto;
+  }
 }
 
 .typeTag {
@@ -142,9 +147,40 @@
   }
 }
 
-.time {
+.roleTag {
+  padding: 4rpx 12rpx;
+  border-radius: $radius-xs;
   font-size: 20rpx;
-  color: $color-text-tertiary;
+
+  &.role-branch {
+    background: #ECFDF5;
+    color: #065F46;
+  }
+
+  &.role-service {
+    background: #EFF6FF;
+    color: #1E40AF;
+  }
+
+  &.role-consumer {
+    background: #F5F3FF;
+    color: #5B21B6;
+  }
+
+  &.role-brand {
+    background: #FEF2F2;
+    color: #991B1B;
+  }
+
+  &.role-legal {
+    background: #F0FDFA;
+    color: #0F766E;
+  }
+
+  &.role-other {
+    background: #F3F4F6;
+    color: #374151;
+  }
 }
 
 .meta {

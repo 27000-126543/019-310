@@ -128,9 +128,10 @@ const RecordsPage: React.FC = () => {
 
   const handleSubmitCompleteFollowUp = () => {
     if (!activeFollowUpId || !completingFollowUpId) return;
-    completeFollowUp(activeFollowUpId, completingFollowUpId, completeSatisfaction);
+    completeFollowUp(activeFollowUpId, completingFollowUpId, completeSatisfaction, completeResult);
     setShowCompleteFollowUpModal(false);
     setCompletingFollowUpId(null);
+    setCompleteResult('');
     handleRefreshRecord();
     Taro.showToast({ title: '跟进已完成', icon: 'success' });
   };
@@ -367,6 +368,12 @@ const RecordsPage: React.FC = () => {
                             ))}
                           </View>
                         )}
+                        {fu.actualResult && fu.status === 'completed' && (
+                          <View className={styles.followUpActualResult}>
+                            <Text className={styles.followUpActualResultLabel}>实际沟通结果：</Text>
+                            <Text className={styles.followUpActualResultText}>{fu.actualResult}</Text>
+                          </View>
+                        )}
                         <View className={styles.followUpFooter}>
                           <Text className={styles.followUpOperator}>处理人：{fu.operator}</Text>
                           {fu.status === 'pending' && (
@@ -475,6 +482,17 @@ const RecordsPage: React.FC = () => {
                   : completeSatisfaction === 3 ? '基本满意'
                   : completeSatisfaction === 2 ? '不太满意' : '不满意'}
               </Text>
+            </View>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>实际沟通结果</Text>
+              <Textarea
+                className={styles.formTextarea}
+                placeholder="请填写实际联系客户的沟通内容和处理结果"
+                value={completeResult}
+                onInput={(e) => setCompleteResult(e.detail.value)}
+                maxlength={300}
+              />
             </View>
 
             <View className={styles.modalActions}>

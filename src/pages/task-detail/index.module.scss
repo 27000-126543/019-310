@@ -500,6 +500,36 @@
   }
 }
 
+.roleOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.roleOption {
+  flex: 1;
+  min-width: 30%;
+  padding: $spacing-sm $spacing-md;
+  background: $color-bg-page;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-md;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  text-align: center;
+  transition: all 0.2s;
+
+  &.active {
+    border-color: $color-primary;
+    background: $color-primary-bg;
+    color: $color-primary;
+    font-weight: $font-weight-medium;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
 .textareaWrapper {
   background: $color-bg-page;
   border: 2rpx solid $color-border;

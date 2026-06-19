@@ -11,12 +11,14 @@ import type {
   CollaborationTimelineItem,
   TimelineType,
   FollowUpRecord,
-  TaskStatus
+  TaskStatus,
+  EscalationStage
 } from '@/types';
 import {
   escalationDeptMap,
   escalationStatusMap,
-  escalationStageOrder
+  escalationStageOrder,
+  timelineRoles
 } from '@/types';
 import { tasksData } from '@/data/tasks';
 import { recordsData } from '@/data/records';
@@ -111,27 +113,109 @@ const addTimelineToTask = (
   };
 };
 
+const buildInitialEscalationsFromTasks = (
+  tasks: DisposalTask[]
+): { tasks: DisposalTask[]; escalations: EscalationRecord[] } => {
+  const escalations: EscalationRecord[] = [];
+
+  const updatedTasks = tasks.map(task => {
+    if (task.escalation?.escalated && !task.escalation.escalationId) {
+      const deptKey = (Object.keys(escalationDeptMap) as EscalationDepartment[]).find(
+        key => escalationDeptMap[key] === task.escalation!.department
+      ) || 'consumer_protection';
+
+      const now = task.escalation.time || new Date().toISOString();
+      const stages: EscalationStage[] = [
+        {
+          id: generateId('stage'),
+          stage: 'applied',
+          stageName: escalationStatusMap['applied'],
+          time: now,
+          operator: '系统导入',
+          note: task.escalation.reason
+        },
+        {
+          id: generateId('stage'),
+          stage: 'accepted',
+          stageName: escalationStatusMap['accepted'],
+          time: new Date(new Date(now).getTime() + 30 * 60 * 1000).toISOString(),
+          operator: '处理人员',
+          note: '已受理，正在评估中'
+        }
+      ];
+
+      const escalation: EscalationRecord = {
+        id: generateId('esc'),
+        taskId: task.id,
+        department: deptKey,
+        departmentName: task.escalation.department || escalationDeptMap[deptKey],
+        reason: task.escalation.reason || '存量升级任务',
+        status: 'in_progress',
+        requestTime: now,
+        handler: '待分配',
+        stages,
+        latestFeedback: '已受理，正在评估中'
+      };
+      escalations.push(escalation);
+
+      return {
+        ...task,
+        escalation: {
+          ...task.escalation,
+          escalationId: escalation.id
+        },
+        timeline: [
+          ...(task.timeline || []),
+          {
+            id: generateId('tl'),
+            taskId: task.id,
+            type: 'system' as const,
+            typeName: '系统',
+            content: `已向【${escalation.departmentName}】申请升级处理：${task.escalation!.reason || '存量升级任务'}`,
+            author: '系统',
+            role: '系统',
+            time: now
+          }
+        ]
+      };
+    }
+    return task;
+  });
+
+  return { tasks: updatedTasks, escalations };
+};
+
 const loaded = loadFromStorage();
 
-const initialTasks: DisposalTask[] = loaded?.tasks?.length
-  ? loaded.tasks
-  : tasksData.map(t => ({
-      ...t,
-      customerDemand: '客户希望问题得到快速解决',
-      suggestedResponse: '我们会尽快处理您的投诉',
-      timeline: [
-        {
-          id: generateId('tl'),
-          taskId: t.id,
-          type: 'system',
-          typeName: '系统',
-          content: '任务已创建，请尽快开始处理',
-          author: '系统',
-          role: '系统',
-          time: t.createdAt
-        }
-      ]
-    }));
+let initialTasks: DisposalTask[];
+let initialEscalations: EscalationRecord[];
+
+if (loaded?.tasks?.length) {
+  initialTasks = loaded.tasks;
+  initialEscalations = loaded.escalations || [];
+} else {
+  const baseTasks = tasksData.map(t => ({
+    ...t,
+    customerDemand: '客户希望问题得到快速解决',
+    suggestedResponse: '我们会尽快处理您的投诉',
+    timeline: [
+      {
+        id: generateId('tl'),
+        taskId: t.id,
+        type: 'system' as const,
+        typeName: '系统',
+        content: '任务已创建，请尽快开始处理',
+        author: '系统',
+        role: '系统',
+        time: t.createdAt
+      }
+    ]
+  }));
+
+  const { tasks: tasksWithEsc, escalations: escFromTasks } = buildInitialEscalationsFromTasks(baseTasks);
+  initialTasks = tasksWithEsc;
+  initialEscalations = escFromTasks;
+}
 
 const initialRecords: VisitRecord[] = loaded?.records?.length
   ? loaded.records
@@ -140,10 +224,6 @@ const initialRecords: VisitRecord[] = loaded?.records?.length
       followUps: [] as FollowUpRecord[],
       followUpStatus: undefined as any
     }));
-
-const initialEscalations: EscalationRecord[] = loaded?.escalations?.length
-  ? loaded.escalations
-  : [];
 
 interface AppState {
   tasks: DisposalTask[];
@@ -177,7 +257,7 @@ interface AppState {
   addRecordFromTask: (taskId: string, satisfaction: number, conclusion: string) => VisitRecord | null;
   addRecord: (record: Omit<VisitRecord, 'id'>) => VisitRecord;
   addFollowUp: (recordId: string, content: string, contactMethod?: FollowUpRecord['contactMethod']) => FollowUpRecord;
-  completeFollowUp: (recordId: string, followUpId: string, resultSatisfaction?: number) => void;
+  completeFollowUp: (recordId: string, followUpId: string, resultSatisfaction?: number, actualResult?: string) => void;
 
   requestEscalation: (taskId: string, department: EscalationDepartment, reason: string) => EscalationRecord;
   advanceEscalation: (id: string, nextStatus: EscalationStatus, note?: string, handler?: string) => void;
@@ -458,7 +538,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     return newFollowUp;
   },
 
-  completeFollowUp: (recordId, followUpId, resultSatisfaction) => {
+  completeFollowUp: (recordId, followUpId, resultSatisfaction, actualResult) => {
     const now = new Date().toISOString();
     set((state) => {
       const records = state.records.map(r => {
@@ -466,7 +546,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
         const followUps = (r.followUps || []).map(f =>
           f.id === followUpId
-            ? { ...f, status: 'completed' as const, resultSatisfaction, time: now }
+            ? {
+                ...f,
+                status: 'completed' as const,
+                resultSatisfaction,
+                actualResult,
+                completedAt: now
+              }
             : f
         );
 
@@ -484,6 +570,9 @@ export const useAppStore = create<AppState>((set, get) => ({
           1: 'unsatisfied'
         };
 
+        const completedFu = followUps.find(f => f.id === followUpId);
+        const lastContact = actualResult || completedFu?.content || '已完成跟进';
+
         return {
           ...r,
           followUps,
@@ -491,8 +580,9 @@ export const useAppStore = create<AppState>((set, get) => ({
           satisfaction: finalSatisfaction,
           status: allCompleted && finalSatisfaction >= 4 ? 'satisfied' : r.status,
           result: allCompleted
-            ? `${r.result}\n\n【最终跟进】${followUps.find(f => f.id === followUpId)?.content || '已完成跟进'}`
-            : r.result
+            ? `${r.result}\n\n【最终跟进结果】${lastContact}`
+            : r.result,
+          followUp: lastContact
         };
       });
 

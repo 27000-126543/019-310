@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, Button } from '@tarojs/components';
+import { View, Text, Button, Textarea } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import { hotwordsData } from '@/data/hotwords';
 import { useAppStore } from '@/store';
@@ -25,7 +25,8 @@ const DetailPage: React.FC = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [selectedBranch, setSelectedBranch] = useState('');
 
-  const [showEscalationModal, setShowEscalationModal] = useState(false);
+  const [showEscalationHint, setShowEscalationHint] = useState(false);
+  const [showEscalationForm, setShowEscalationForm] = useState(false);
   const [escalationDept, setEscalationDept] = useState<EscalationDepartment>('consumer_protection');
   const [escalationReason, setEscalationReason] = useState('');
 
@@ -105,7 +106,7 @@ const DetailPage: React.FC = () => {
     }
     try {
       requestEscalation(existingTask.id, escalationDept, escalationReason);
-      setShowEscalationModal(false);
+      setShowEscalationForm(false);
       setEscalationReason('');
       Taro.showToast({ title: '升级申请已提交', icon: 'success' });
     } catch (e) {
@@ -244,7 +245,7 @@ const DetailPage: React.FC = () => {
           </Button>
         )}
         {hasExistingTask && !existingEscalation ? (
-          <Button className={`${styles.btn} ${styles.btnDanger}`} onClick={() => setShowEscalationModal(true)}>
+          <Button className={`${styles.btn} ${styles.btnDanger}`} onClick={() => setShowEscalationForm(true)}>
             升级处理
           </Button>
         ) : hasExistingTask && existingEscalation ? (
@@ -252,7 +253,7 @@ const DetailPage: React.FC = () => {
             查看升级状态
           </Button>
         ) : !hasExistingTask ? (
-          <Button className={`${styles.btn} ${styles.btnDanger}`} onClick={() => setShowEscalationModal(true)}>
+          <Button className={`${styles.btn} ${styles.btnDanger}`} onClick={() => setShowEscalationHint(true)}>
             升级处理
           </Button>
         ) : null}
@@ -329,7 +330,7 @@ const DetailPage: React.FC = () => {
         </View>
       )}
 
-      {showEscalationModal && (
+      {showEscalationHint && (
         <View className={styles.modalMask}>
           <View className={styles.modalContent}>
             <Text className={styles.modalTitle}>申请升级处理</Text>
@@ -342,19 +343,69 @@ const DetailPage: React.FC = () => {
             <View className={styles.modalActions}>
               <Button
                 className={`${styles.modalBtn} ${styles.modalBtnCancel}`}
-                onClick={() => setShowEscalationModal(false)}
+                onClick={() => setShowEscalationHint(false)}
               >
                 取消
               </Button>
               <Button
                 className={`${styles.modalBtn} ${styles.modalBtnConfirm}`}
                 onClick={() => {
-                  setShowEscalationModal(false);
+                  setShowEscalationHint(false);
                   setSelectedBranch(hotword.relatedBranches[0] || '');
                   setShowCreateModal(true);
                 }}
               >
                 去创建任务
+              </Button>
+            </View>
+          </View>
+        </View>
+        )}
+
+      {showEscalationForm && (
+        <View className={styles.modalMask}>
+          <View className={styles.modalContent}>
+            <Text className={styles.modalTitle}>申请升级处理</Text>
+            <Text className={styles.modalSubtitle}>选择升级部门并说明原因</Text>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>升级部门</Text>
+              <View className={styles.deptOptions}>
+                {Object.entries(escalationDeptMap).map(([key, name]) => (
+                  <View
+                    key={key}
+                    className={`${styles.deptOption} ${escalationDept === key ? 'active' : ''}`}
+                    onClick={() => setEscalationDept(key as EscalationDepartment)}
+                  >
+                    <Text>{name}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>升级原因</Text>
+              <Textarea
+                className={styles.formTextarea}
+                placeholder="请说明升级原因及客户诉求要点"
+                value={escalationReason}
+                onInput={(e) => setEscalationReason(e.detail.value)}
+                maxlength={200}
+              />
+            </View>
+
+            <View className={styles.modalActions}>
+              <Button
+                className={`${styles.modalBtn} ${styles.modalBtnCancel}`}
+                onClick={() => setShowEscalationForm(false)}
+              >
+                取消
+              </Button>
+              <Button
+                className={`${styles.modalBtn} ${styles.modalBtnConfirm}`}
+                onClick={handleRequestEscalation}
+              >
+                提交申请
               </Button>
             </View>
           </View>
