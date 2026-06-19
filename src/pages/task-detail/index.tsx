@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, Button } from '@tarojs/components';
+import { View, Text, Button, Textarea } from '@tarojs/components';
 import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import { useAppStore } from '@/store';
-import type { DisposalTask, TaskStatus, EscalationDepartment } from '@/types';
-import { escalationDeptMap, statusTextMap } from '@/types';
+import type { DisposalTask, EscalationDepartment, EscalationStatus, TimelineType } from '@/types';
+import { escalationDeptMap, escalationStatusMap, escalationStageOrder, statusTextMap } from '@/types';
 import AlertLevelTag from '@/components/AlertLevelTag';
 import StepItem from '@/components/StepItem';
+import CollaborationTimeline from '@/components/CollaborationTimeline';
 import { formatDateTime } from '@/utils';
 import styles from './index.module.scss';
 
@@ -18,23 +19,48 @@ const TaskDetailPage: React.FC = () => {
     state => state.getEscalationByTaskId(taskId),
     [taskId]
   ));
-  const { updateTaskStep, completeTaskStep, addRecordFromTask, requestEscalation } = useAppStore();
+  const {
+    updateTaskStep,
+    completeTaskStep,
+    addRecordFromTask,
+    requestEscalation,
+    addTimelineItem,
+    advanceEscalation
+  } = useAppStore();
 
   const [showSatisfactionModal, setShowSatisfactionModal] = useState(false);
   const [pendingResult, setPendingResult] = useState('');
   const [pendingScreenshots, setPendingScreenshots] = useState<string[]>([]);
   const [satisfaction, setSatisfaction] = useState(5);
+
   const [showEscalationModal, setShowEscalationModal] = useState(false);
   const [escalationDept, setEscalationDept] = useState<EscalationDepartment>('consumer_protection');
   const [escalationReason, setEscalationReason] = useState('');
 
+  const [showTimelineModal, setShowTimelineModal] = useState(false);
+  const [timelineType, setTimelineType] = useState<TimelineType>('internal');
+  const [timelineContent, setTimelineContent] = useState('');
+
+  const [showEscalationStageModal, setShowEscalationStageModal] = useState(false);
+  const [nextEscalationStage, setNextEscalationStage] = useState<EscalationStatus>('accepted');
+  const [stageNote, setStageNote] = useState('');
+  const [stageHandler, setStageHandler] = useState('');
+
   useDidShow(() => {
-    console.log('[TaskDetail] useDidShow, re-fetching task:', taskId);
+    console.log('[TaskDetail] useDidShow, taskId:', taskId);
   });
 
   const canEdit = useMemo(() => {
     return task && task.status !== 'completed';
   }, [task]);
+
+  const availableNextStages = useMemo<EscalationStatus[]>(() => {
+    if (!escalation) return [];
+    if (escalation.status === 'resolved' || escalation.status === 'rejected') return [];
+    const currentIdx = escalationStageOrder.indexOf(escalation.status);
+    if (currentIdx === -1) return escalationStageOrder.slice(0, -1);
+    return escalationStageOrder.slice(currentIdx + 1);
+  }, [escalation]);
 
   const handleStepStart = (stepId: string) => {
     if (!task) return;
@@ -42,6 +68,7 @@ const TaskDetailPage: React.FC = () => {
       status: 'in_progress',
       operator: '当前用户'
     });
+    addTimelineItem(task.id, 'system', `处置步骤【${task.steps.find(s => s.id === stepId)?.name}】已开始处理`);
   };
 
   const handleStepSaveResult = (stepId: string, result: string, screenshots: string[]) => {
@@ -100,6 +127,9 @@ const TaskDetailPage: React.FC = () => {
       success: (res) => {
         if (res.confirm) {
           Taro.showToast({ title: '正在拨打...', icon: 'none' });
+          if (task) {
+            addTimelineItem(task.id, 'system', '已发起客户电话联系');
+          }
         }
       }
     });
@@ -121,6 +151,45 @@ const TaskDetailPage: React.FC = () => {
     }
   };
 
+  const handleAddTimeline = () => {
+    if (!timelineContent.trim()) {
+      Taro.showToast({ title: '请输入内容', icon: 'none' });
+      return;
+    }
+    if (!task) return;
+    addTimelineItem(task.id, timelineType, timelineContent);
+    setShowTimelineModal(false);
+    setTimelineContent('');
+    Taro.showToast({ title: '已添加', icon: 'success' });
+  };
+
+  const handleOpenAddInternal = () => {
+    setTimelineType('internal');
+    setShowTimelineModal(true);
+  };
+
+  const handleOpenAddScript = () => {
+    setTimelineType('customer_script');
+    setShowTimelineModal(true);
+  };
+
+  const handleOpenAdvanceStage = () => {
+    if (availableNextStages.length > 0) {
+      setNextEscalationStage(availableNextStages[0]);
+    }
+    setStageHandler(escalation?.handler === '待分配' ? '' : (escalation?.handler || ''));
+    setStageNote('');
+    setShowEscalationStageModal(true);
+  };
+
+  const handleAdvanceStage = () => {
+    if (!escalation) return;
+    advanceEscalation(escalation.id, nextEscalationStage, stageNote || undefined, stageHandler || undefined);
+    setShowEscalationStageModal(false);
+    setStageNote('');
+    Taro.showToast({ title: `已更新为：${escalationStatusMap[nextEscalationStage]}`, icon: 'success' });
+  };
+
   if (!task) {
     return (
       <View className={styles.container}>
@@ -140,7 +209,7 @@ const TaskDetailPage: React.FC = () => {
         </View>
 
         <View className={styles.statusTag}>
-          <Text>{statusTextMap[task.status as TaskStatus]}</Text>
+          <Text>{statusTextMap[task.status as any]}</Text>
         </View>
 
         <View className={styles.customerInfo}>
@@ -194,14 +263,17 @@ const TaskDetailPage: React.FC = () => {
             <View className={styles.sectionTitle}>
               <View className={styles.sectionTitleIcon} />
               <Text className={styles.sectionTitleText}>升级流转</Text>
+              {availableNextStages.length > 0 && (
+                <Button className={styles.stageAdvanceBtn} onClick={handleOpenAdvanceStage}>
+                  更新状态
+                </Button>
+              )}
             </View>
             <View className={styles.escalationBox}>
               <View className={styles.escalationHeader}>
                 <Text className={styles.escalationTitle}>⚠ 已升级处理</Text>
                 <View className={`${styles.escalationStatus} ${escalation.status}`}>
-                  <Text>{escalation.status === 'pending' ? '待处理'
-                        : escalation.status === 'processing' ? '处理中'
-                        : escalation.status === 'resolved' ? '已解决' : '已驳回'}</Text>
+                  <Text>{escalationStatusMap[escalation.status]}</Text>
                 </View>
               </View>
               <View className={styles.escalationRow}>
@@ -213,21 +285,39 @@ const TaskDetailPage: React.FC = () => {
                 <Text className={styles.escalationValue}>{escalation.reason}</Text>
               </View>
               <View className={styles.escalationRow}>
-                <Text className={styles.escalationLabel}>申请时间</Text>
-                <Text className={styles.escalationValue}>{formatDateTime(escalation.requestTime)}</Text>
+                <Text className={styles.escalationLabel}>处理人</Text>
+                <Text className={styles.escalationValue}>{escalation.handler}</Text>
               </View>
-              {escalation.responseNote && (
+              {escalation.latestFeedback && (
                 <View className={styles.escalationRow}>
-                  <Text className={styles.escalationLabel}>处理备注</Text>
-                  <Text className={styles.escalationValue}>{escalation.responseNote}</Text>
+                  <Text className={styles.escalationLabel}>最新反馈</Text>
+                  <Text className={styles.escalationValue}>{escalation.latestFeedback}</Text>
                 </View>
               )}
-              {escalation.handler && (
-                <View className={styles.escalationRow}>
-                  <Text className={styles.escalationLabel}>处理人</Text>
-                  <Text className={styles.escalationValue}>{escalation.handler}</Text>
-                </View>
-              )}
+
+              <View className={styles.stagesTimeline}>
+                <Text className={styles.stagesTitle}>流转时间线</Text>
+                {escalation.stages.map((stage, idx) => (
+                  <View key={stage.id} className={styles.stageItem}>
+                    <View className={styles.stageDotRow}>
+                      <View className={styles.stageDot} />
+                      <Text className={styles.stageName}>{stage.stageName}</Text>
+                      <Text className={styles.stageTime}>{formatDateTime(stage.time)}</Text>
+                    </View>
+                    {stage.operator && (
+                      <Text className={styles.stageMeta}>处理人：{stage.operator}</Text>
+                    )}
+                    {stage.note && (
+                      <View className={styles.stageNoteBox}>
+                        <Text className={styles.stageNote}>{stage.note}</Text>
+                      </View>
+                    )}
+                    {idx < escalation.stages.length - 1 && (
+                      <View className={styles.stageLine} />
+                    )}
+                  </View>
+                ))}
+              </View>
             </View>
           </View>
         )}
@@ -258,6 +348,19 @@ const TaskDetailPage: React.FC = () => {
             ))}
           </View>
         </View>
+
+        <View className={styles.section}>
+          <View className={styles.sectionTitle}>
+            <View className={styles.sectionTitleIcon} />
+            <Text className={styles.sectionTitleText}>协同跟踪</Text>
+          </View>
+          <CollaborationTimeline
+            items={task.timeline || []}
+            canEdit={!!canEdit}
+            onAddInternal={handleOpenAddInternal}
+            onAddScript={handleOpenAddScript}
+          />
+        </View>
       </View>
 
       <View className={styles.bottomBar}>
@@ -270,9 +373,9 @@ const TaskDetailPage: React.FC = () => {
           联系客户
         </Button>
         {canEdit && (
-          <Button className={`${styles.btn} ${styles.btnPrimary}`}>
-            已自动保存
-          </Button>
+          <View className={`${styles.btn} ${styles.btnSaved}`}>
+            <Text>已自动保存</Text>
+          </View>
         )}
       </View>
 
@@ -367,6 +470,129 @@ const TaskDetailPage: React.FC = () => {
                 onClick={handleRequestEscalation}
               >
                 提交申请
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {showTimelineModal && (
+        <View className={styles.modalMask}>
+          <View className={styles.modalContent}>
+            <Text className={styles.modalTitle}>
+              {timelineType === 'internal' ? '添加内部备注' : '添加客户话术'}
+            </Text>
+            <Text className={styles.modalSubtitle}>
+              {timelineType === 'internal'
+                ? '仅内部可见，不会对客户展示'
+                : '可直接用于和客户沟通的标准话术'
+              }
+            </Text>
+
+            <View className={styles.formGroup}>
+              <View className={styles.timelineTypeHint}>
+                <Text className={styles.hintIcon}>
+                  {timelineType === 'internal' ? '🔒' : '💬'}
+                </Text>
+                <Text className={styles.hintText}>
+                  {timelineType === 'internal' ? '内部备注' : '客户话术'}
+                </Text>
+              </View>
+              <View className={styles.textareaWrapper}>
+                <Textarea
+                  className={styles.formTextarea}
+                  placeholder={timelineType === 'internal'
+                    ? '例如：已联系分行法务部门核实，建议先向客户致歉...'
+                    : '例如：您好，关于您反馈的问题，我们已安排专人跟进处理...'
+                  }
+                  value={timelineContent}
+                  onInput={(e) => setTimelineContent(e.detail.value)}
+                  maxlength={500}
+                  autoHeight
+                />
+              </View>
+            </View>
+
+            <View className={styles.modalActions}>
+              <Button
+                className={`${styles.modalBtn} ${styles.modalBtnCancel}`}
+                onClick={() => {
+                  setShowTimelineModal(false);
+                  setTimelineContent('');
+                }}
+              >
+                取消
+              </Button>
+              <Button
+                className={`${styles.modalBtn} ${styles.modalBtnConfirm}`}
+                onClick={handleAddTimeline}
+              >
+                添加
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {showEscalationStageModal && escalation && (
+        <View className={styles.modalMask}>
+          <View className={styles.modalContent}>
+            <Text className={styles.modalTitle}>更新升级状态</Text>
+            <Text className={styles.modalSubtitle}>
+              当前：{escalationStatusMap[escalation.status]}
+            </Text>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>下一阶段</Text>
+              <View className={styles.deptOptions}>
+                {availableNextStages.map((st) => (
+                  <View
+                    key={st}
+                    className={`${styles.deptOption} ${nextEscalationStage === st ? 'active' : ''}`}
+                    onClick={() => setNextEscalationStage(st)}
+                  >
+                    <Text>{escalationStatusMap[st]}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>处理人（可选）</Text>
+              <input
+                className={styles.formInput}
+                placeholder="请填写处理人姓名"
+                value={stageHandler}
+                onInput={(e) => setStageHandler(e.detail.value)}
+                maxlength={20}
+              />
+            </View>
+
+            <View className={styles.formGroup}>
+              <Text className={styles.formLabel}>处理意见 / 备注</Text>
+              <View className={styles.textareaWrapper}>
+                <textarea
+                  className={styles.formTextarea}
+                  placeholder="请填写处理意见或反馈内容..."
+                  value={stageNote}
+                  onInput={(e) => setStageNote(e.detail.value)}
+                  maxlength={300}
+                />
+              </View>
+            </View>
+
+            <View className={styles.modalActions}>
+              <Button
+                className={`${styles.modalBtn} ${styles.modalBtnCancel}`}
+                onClick={() => setShowEscalationStageModal(false)}
+              >
+                取消
+              </Button>
+              <Button
+                className={`${styles.modalBtn} ${styles.modalBtnConfirm}`}
+                onClick={handleAdvanceStage}
+              >
+                确认更新
               </Button>
             </View>
           </View>

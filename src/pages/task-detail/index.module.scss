@@ -172,13 +172,21 @@
   border-radius: $radius-xs;
   font-size: 20rpx;
 
-  &.pending {
+  &.applied {
     background: #FEF3C7;
     color: #D97706;
   }
-  &.processing {
+  &.accepted {
+    background: #E0E7FF;
+    color: #4F46E5;
+  }
+  &.in_progress {
     background: #DBEAFE;
     color: #2563EB;
+  }
+  &.feedback_given {
+    background: #CFFAFE;
+    color: #0891B2;
   }
   &.resolved {
     background: #D1FAE5;
@@ -187,6 +195,153 @@
   &.rejected {
     background: #FEE2E2;
     color: #DC2626;
+  }
+}
+
+.stageAdvanceBtn {
+  @include button-reset;
+  height: 48rpx;
+  padding: 0 16rpx;
+  background: $color-primary;
+  color: $color-text-white;
+  border-radius: $radius-xs;
+  font-size: 20rpx;
+  margin-left: auto;
+}
+
+.stagesTimeline {
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1rpx dashed $color-divider;
+}
+
+.stagesTitle {
+  font-size: 22rpx;
+  color: $color-text-tertiary;
+  margin-bottom: $spacing-sm;
+  display: block;
+}
+
+.stageItem {
+  position: relative;
+  padding-left: $spacing-md;
+  margin-bottom: $spacing-md;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.stageDotRow {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+}
+
+.stageDot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: $color-primary;
+  margin-left: -$spacing-md;
+  flex-shrink: 0;
+  z-index: 2;
+  box-shadow: 0 0 0 4rpx rgba(30, 64, 175, 0.15);
+}
+
+.stageName {
+  font-size: 22rpx;
+  color: $color-text-primary;
+  font-weight: $font-weight-semibold;
+  flex-shrink: 0;
+}
+
+.stageTime {
+  font-size: 20rpx;
+  color: $color-text-tertiary;
+  margin-left: auto;
+}
+
+.stageMeta {
+  font-size: 20rpx;
+  color: $color-text-tertiary;
+  margin: 4rpx 0 $spacing-xs;
+  display: block;
+  padding-left: 4rpx;
+}
+
+.stageNoteBox {
+  background: $color-bg-page;
+  padding: $spacing-sm;
+  border-radius: $radius-sm;
+  margin-left: $spacing-xs;
+}
+
+.stageNote {
+  font-size: 22rpx;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.stageLine {
+  position: absolute;
+  left: 8rpx;
+  top: 16rpx;
+  width: 2rpx;
+  bottom: -16rpx;
+  background: $color-divider;
+}
+
+.btnSaved {
+  flex: 1;
+  height: $button-height-md;
+  border-radius: $radius-button;
+  font-size: $font-size-sm;
+  background: #D1FAE5;
+  color: #059669;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &::after {
+    border: none;
+  }
+}
+
+.timelineTypeHint {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-sm $spacing-md;
+  background: $color-bg-page;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-sm;
+}
+
+.hintIcon {
+  font-size: 28rpx;
+}
+
+.hintText {
+  font-size: 22rpx;
+  color: $color-text-secondary;
+  font-weight: $font-weight-medium;
+}
+
+.formInput {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 $spacing-md;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  background: $color-bg-page;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-md;
+  box-sizing: border-box;
+
+  &:focus {
+    border-color: $color-primary;
   }
 }
 

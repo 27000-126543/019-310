@@ -6,9 +6,19 @@ export type TaskStatus = 'pending' | 'processing' | 'completed';
 
 export type TaskStepStatus = 'pending' | 'in_progress' | 'completed';
 
-export type EscalationStatus = 'pending' | 'processing' | 'resolved' | 'rejected';
+export type EscalationStatus =
+  | 'applied'
+  | 'accepted'
+  | 'in_progress'
+  | 'feedback_given'
+  | 'resolved'
+  | 'rejected';
 
 export type EscalationDepartment = 'brand_pr' | 'consumer_protection' | 'branch_office';
+
+export type TimelineType = 'internal' | 'customer_script' | 'system';
+
+export type FollowUpStatus = 'pending' | 'completed';
 
 export interface HotWord {
   id: string;
@@ -47,6 +57,15 @@ export interface TaskStep {
   operator?: string;
 }
 
+export interface EscalationStage {
+  id: string;
+  stage: EscalationStatus;
+  stageName: string;
+  time: string;
+  operator?: string;
+  note?: string;
+}
+
 export interface EscalationRecord {
   id: string;
   taskId: string;
@@ -56,8 +75,21 @@ export interface EscalationRecord {
   status: EscalationStatus;
   requestTime: string;
   responseTime?: string;
-  responseNote?: string;
   handler?: string;
+  stages: EscalationStage[];
+  latestFeedback?: string;
+}
+
+export interface CollaborationTimelineItem {
+  id: string;
+  taskId: string;
+  type: TimelineType;
+  typeName: string;
+  content: string;
+  author: string;
+  role: string;
+  time: string;
+  attachments?: string[];
 }
 
 export interface DisposalTask {
@@ -84,6 +116,18 @@ export interface DisposalTask {
     time?: string;
     escalationId?: string;
   };
+  timeline?: CollaborationTimelineItem[];
+}
+
+export interface FollowUpRecord {
+  id: string;
+  recordId: string;
+  content: string;
+  operator: string;
+  time: string;
+  resultSatisfaction?: number;
+  status: FollowUpStatus;
+  contactMethod?: 'phone' | 'onsite' | 'wechat' | 'other';
 }
 
 export interface VisitRecord {
@@ -100,6 +144,8 @@ export interface VisitRecord {
   followUp?: string;
   conclusion?: string;
   stepsSummary?: string;
+  followUps?: FollowUpRecord[];
+  followUpStatus?: FollowUpStatus;
 }
 
 export const sourceTextMap: Record<SourceType, string> = {
@@ -127,8 +173,18 @@ export const escalationDeptMap: Record<EscalationDepartment, string> = {
 };
 
 export const escalationStatusMap: Record<EscalationStatus, string> = {
-  pending: '待处理',
-  processing: '处理中',
+  applied: '已申请',
+  accepted: '已受理',
+  in_progress: '处理中',
+  feedback_given: '已反馈',
   resolved: '已解决',
   rejected: '已驳回'
 };
+
+export const escalationStageOrder: EscalationStatus[] = [
+  'applied',
+  'accepted',
+  'in_progress',
+  'feedback_given',
+  'resolved'
+];

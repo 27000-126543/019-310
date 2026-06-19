@@ -12,8 +12,10 @@ interface EscalationCardProps {
 }
 
 const statusConfig: Record<EscalationStatus, { class: string; label: string }> = {
-  pending: { class: 'pending', label: '待处理' },
-  processing: { class: 'processing', label: '处理中' },
+  applied: { class: 'applied', label: '已申请' },
+  accepted: { class: 'accepted', label: '已受理' },
+  in_progress: { class: 'in_progress', label: '处理中' },
+  feedback_given: { class: 'feedback_given', label: '已反馈' },
   resolved: { class: 'resolved', label: '已解决' },
   rejected: { class: 'rejected', label: '已驳回' }
 };

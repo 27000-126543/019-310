@@ -1,37 +1,62 @@
 import { create } from 'zustand';
-import type { DisposalTask, VisitRecord, TaskStep, EscalationRecord, HotWord, EscalationDepartment } from '@/types';
-import { escalationDeptMap } from '@/types';
+import Taro from '@tarojs/taro';
+import type {
+  DisposalTask,
+  VisitRecord,
+  TaskStep,
+  EscalationRecord,
+  HotWord,
+  EscalationDepartment,
+  EscalationStatus,
+  CollaborationTimelineItem,
+  TimelineType,
+  FollowUpRecord,
+  TaskStatus
+} from '@/types';
+import {
+  escalationDeptMap,
+  escalationStatusMap,
+  escalationStageOrder
+} from '@/types';
 import { tasksData } from '@/data/tasks';
 import { recordsData } from '@/data/records';
 
-interface AppState {
+const STORAGE_KEY = 'bank_舆情_app_store_v1';
+
+interface PersistedData {
   tasks: DisposalTask[];
   records: VisitRecord[];
   escalations: EscalationRecord[];
-  activeTaskId: string | null;
-  lastSavedAt: string | null;
-
-  getTaskById: (id: string) => DisposalTask | undefined;
-  getEscalationById: (id: string) => EscalationRecord | undefined;
-  getEscalationByTaskId: (taskId: string) => EscalationRecord | undefined;
-
-  addTask: (task: Omit<DisposalTask, 'id' | 'createdAt'>) => DisposalTask;
-  updateTask: (id: string, updates: Partial<DisposalTask>) => void;
-  updateTaskStep: (taskId: string, stepId: string, updates: Partial<TaskStep>) => void;
-  completeTaskStep: (taskId: string, stepId: string, result: string, screenshots?: string[]) => void;
-
-  addRecordFromTask: (taskId: string, satisfaction: number, conclusion: string) => VisitRecord | null;
-  addRecord: (record: Omit<VisitRecord, 'id'>) => VisitRecord;
-
-  requestEscalation: (taskId: string, department: EscalationDepartment, reason: string) => EscalationRecord;
-  updateEscalation: (id: string, updates: Partial<EscalationRecord>) => void;
-
-  setActiveTaskId: (id: string | null) => void;
-  clearAll: () => void;
+  savedAt: string;
 }
 
 const generateId = (prefix: string) => {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+};
+
+const loadFromStorage = (): PersistedData | null => {
+  try {
+    const raw = Taro.getStorageSync(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      console.log('[Store] Loaded from storage, tasks:', data.tasks?.length,
+        'records:', data.records?.length,
+        'escalations:', data.escalations?.length);
+      return data;
+    }
+  } catch (e) {
+    console.warn('[Store] Failed to load from storage:', e);
+  }
+  return null;
+};
+
+const saveToStorage = (data: PersistedData) => {
+  try {
+    Taro.setStorageSync(STORAGE_KEY, JSON.stringify(data));
+    console.log('[Store] Saved to storage, tasks:', data.tasks.length);
+  } catch (e) {
+    console.warn('[Store] Failed to save to storage:', e);
+  }
 };
 
 const createDefaultSteps = (): TaskStep[] => [
@@ -61,18 +86,126 @@ const createDefaultSteps = (): TaskStep[] => [
   }
 ];
 
-const initialTasks: DisposalTask[] = tasksData.map(t => ({
-  ...t,
-  customerDemand: '客户希望问题得到快速解决',
-  suggestedResponse: '我们会尽快处理您的投诉'
-}));
+const computeTaskStatus = (steps: TaskStep[]): TaskStatus => {
+  if (!steps || steps.length === 0) return 'pending';
+  const allCompleted = steps.every(s => s.status === 'completed');
+  if (allCompleted) return 'completed';
+  const anyInProgress = steps.some(s => s.status === 'in_progress');
+  const anyCompleted = steps.some(s => s.status === 'completed');
+  return (anyInProgress || anyCompleted) ? 'processing' : 'pending';
+};
+
+const addTimelineToTask = (
+  task: DisposalTask,
+  item: Omit<CollaborationTimelineItem, 'id' | 'taskId' | 'time'>
+): DisposalTask => {
+  const newItem: CollaborationTimelineItem = {
+    ...item,
+    id: generateId('tl'),
+    taskId: task.id,
+    time: new Date().toISOString()
+  };
+  return {
+    ...task,
+    timeline: [...(task.timeline || []), newItem]
+  };
+};
+
+const loaded = loadFromStorage();
+
+const initialTasks: DisposalTask[] = loaded?.tasks?.length
+  ? loaded.tasks
+  : tasksData.map(t => ({
+      ...t,
+      customerDemand: '客户希望问题得到快速解决',
+      suggestedResponse: '我们会尽快处理您的投诉',
+      timeline: [
+        {
+          id: generateId('tl'),
+          taskId: t.id,
+          type: 'system',
+          typeName: '系统',
+          content: '任务已创建，请尽快开始处理',
+          author: '系统',
+          role: '系统',
+          time: t.createdAt
+        }
+      ]
+    }));
+
+const initialRecords: VisitRecord[] = loaded?.records?.length
+  ? loaded.records
+  : recordsData.map(r => ({
+      ...r,
+      followUps: [] as FollowUpRecord[],
+      followUpStatus: undefined as any
+    }));
+
+const initialEscalations: EscalationRecord[] = loaded?.escalations?.length
+  ? loaded.escalations
+  : [];
+
+interface AppState {
+  tasks: DisposalTask[];
+  records: VisitRecord[];
+  escalations: EscalationRecord[];
+  activeTaskId: string | null;
+  lastSavedAt: string | null;
+  loadedFromStorage: boolean;
+
+  persist: () => void;
+
+  getTaskById: (id: string) => DisposalTask | undefined;
+  getEscalationById: (id: string) => EscalationRecord | undefined;
+  getEscalationByTaskId: (taskId: string) => EscalationRecord | undefined;
+
+  addTask: (task: Omit<DisposalTask, 'id' | 'createdAt'>) => DisposalTask;
+  updateTask: (id: string, updates: Partial<DisposalTask>) => void;
+  updateTaskStep: (taskId: string, stepId: string, updates: Partial<TaskStep>) => void;
+  completeTaskStep: (taskId: string, stepId: string, result: string, screenshots?: string[]) => void;
+  recomputeTaskStatus: (taskId: string) => void;
+
+  addTimelineItem: (
+    taskId: string,
+    type: TimelineType,
+    content: string,
+    author?: string,
+    role?: string,
+    attachments?: string[]
+  ) => void;
+
+  addRecordFromTask: (taskId: string, satisfaction: number, conclusion: string) => VisitRecord | null;
+  addRecord: (record: Omit<VisitRecord, 'id'>) => VisitRecord;
+  addFollowUp: (recordId: string, content: string, contactMethod?: FollowUpRecord['contactMethod']) => FollowUpRecord;
+  completeFollowUp: (recordId: string, followUpId: string, resultSatisfaction?: number) => void;
+
+  requestEscalation: (taskId: string, department: EscalationDepartment, reason: string) => EscalationRecord;
+  advanceEscalation: (id: string, nextStatus: EscalationStatus, note?: string, handler?: string) => void;
+  addEscalationStage: (id: string, status: EscalationStatus, note?: string, operator?: string) => void;
+  updateEscalation: (id: string, updates: Partial<EscalationRecord>) => void;
+
+  setActiveTaskId: (id: string | null) => void;
+  clearAll: () => void;
+}
 
 export const useAppStore = create<AppState>((set, get) => ({
   tasks: initialTasks,
-  records: recordsData,
-  escalations: [],
+  records: initialRecords,
+  escalations: initialEscalations,
   activeTaskId: null,
-  lastSavedAt: null,
+  lastSavedAt: loaded?.savedAt || null,
+  loadedFromStorage: !!loaded,
+
+  persist: () => {
+    const { tasks, records, escalations } = get();
+    saveToStorage({
+      tasks,
+      records,
+      escalations,
+      savedAt: new Date().toISOString()
+    });
+    set({ lastSavedAt: new Date().toISOString() });
+  },
 
   getTaskById: (id) => {
     return get().tasks.find(t => t.id === id);
@@ -91,15 +224,32 @@ export const useAppStore = create<AppState>((set, get) => ({
       ...taskData,
       id: generateId('task'),
       createdAt: new Date().toISOString(),
-      steps: taskData.steps?.length ? taskData.steps : createDefaultSteps()
+      steps: taskData.steps?.length ? taskData.steps : createDefaultSteps(),
+      timeline: [
+        {
+          id: generateId('tl'),
+          taskId: '',
+          type: 'system',
+          typeName: '系统',
+          content: `任务已创建，来自热词"${taskData.hotword}"`,
+          author: '系统',
+          role: '系统',
+          time: new Date().toISOString()
+        }
+      ]
     };
+    newTask.timeline![0].taskId = newTask.id;
 
-    set((state) => ({
-      tasks: [newTask, ...state.tasks],
-      lastSavedAt: new Date().toISOString()
-    }));
+    set((state) => {
+      const tasks = [newTask, ...state.tasks];
+      return {
+        tasks,
+        lastSavedAt: new Date().toISOString()
+      };
+    });
 
     console.log('[Store] Task added:', newTask.id, newTask.hotword);
+    get().persist();
     return newTask;
   },
 
@@ -109,27 +259,36 @@ export const useAppStore = create<AppState>((set, get) => ({
       lastSavedAt: new Date().toISOString()
     }));
     console.log('[Store] Task updated:', id, updates);
+    get().persist();
   },
 
   updateTaskStep: (taskId, stepId, updates) => {
-    set((state) => ({
-      tasks: state.tasks.map(task => {
+    set((state) => {
+      const tasks = state.tasks.map(task => {
         if (task.id !== taskId) return task;
-        return {
-          ...task,
-          steps: task.steps.map(step => (step.id === stepId ? { ...step, ...updates } : step))
-        };
-      }),
-      lastSavedAt: new Date().toISOString()
-    }));
+        const newSteps = task.steps.map(step =>
+          step.id === stepId ? { ...step, ...updates } : step
+        );
+        const newStatus = computeTaskStatus(newSteps);
+        return { ...task, steps: newSteps, status: newStatus };
+      });
+      return {
+        tasks,
+        lastSavedAt: new Date().toISOString()
+      };
+    });
     console.log('[Store] Step updated:', taskId, stepId, updates);
+    get().persist();
   },
 
   completeTaskStep: (taskId, stepId, result, screenshots = []) => {
     const now = new Date().toISOString();
     set((state) => {
-      const newTasks = state.tasks.map(task => {
+      const tasks = state.tasks.map(task => {
         if (task.id !== taskId) return task;
+
+        const targetStep = task.steps.find(s => s.id === stepId);
+        if (!targetStep) return task;
 
         const newSteps = task.steps.map(step => {
           if (step.id !== stepId) return step;
@@ -143,27 +302,67 @@ export const useAppStore = create<AppState>((set, get) => ({
           };
         });
 
-        const allCompleted = newSteps.every(s => s.status === 'completed');
-        const anyInProgress = newSteps.some(s => s.status === 'in_progress');
-        const newStatus = allCompleted
-          ? 'completed' as const
-          : anyInProgress
-          ? 'processing' as const
-          : task.status;
+        const newStatus = computeTaskStatus(newSteps);
 
-        return {
-          ...task,
-          steps: newSteps,
-          status: newStatus
+        let updatedTask = { ...task, steps: newSteps, status: newStatus };
+
+        const timelineEntry: CollaborationTimelineItem = {
+          id: generateId('tl'),
+          taskId,
+          type: 'system',
+          typeName: '系统',
+          content: `【${targetStep.name}】已完成，结果：${result.slice(0, 40)}${result.length > 40 ? '...' : ''}`,
+          author: '系统',
+          role: '系统',
+          time: now
         };
+        updatedTask.timeline = [...(updatedTask.timeline || []), timelineEntry];
+
+        return updatedTask;
       });
 
       return {
-        tasks: newTasks,
+        tasks,
         lastSavedAt: now
       };
     });
     console.log('[Store] Step completed:', taskId, stepId);
+    get().persist();
+  },
+
+  recomputeTaskStatus: (taskId) => {
+    const task = get().tasks.find(t => t.id === taskId);
+    if (task) {
+      const newStatus = computeTaskStatus(task.steps);
+      if (newStatus !== task.status) {
+        get().updateTask(taskId, { status: newStatus });
+      }
+    }
+  },
+
+  addTimelineItem: (taskId, type, content, author = '当前用户', role, attachments) => {
+    const typeName = type === 'internal' ? '内部备注' : type === 'customer_script' ? '客户话术' : '系统';
+    const roleName = role || (author === '当前用户' ? '网点负责人' : '其他');
+
+    set((state) => {
+      const tasks = state.tasks.map(task => {
+        if (task.id !== taskId) return task;
+        return addTimelineToTask(task, {
+          type,
+          typeName,
+          content,
+          author,
+          role: roleName,
+          attachments
+        });
+      });
+      return {
+        tasks,
+        lastSavedAt: new Date().toISOString()
+      };
+    });
+    console.log('[Store] Timeline added:', taskId, type, content.slice(0, 30));
+    get().persist();
   },
 
   addRecordFromTask: (taskId, satisfaction, conclusion) => {
@@ -198,7 +397,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       operator: '当前用户',
       status: statusMap[satisfaction] || 'partially_satisfied',
       conclusion,
-      stepsSummary
+      stepsSummary,
+      followUps: [],
+      followUpStatus: (statusMap[satisfaction] !== 'satisfied') ? 'pending' : undefined
     };
 
     set((state) => ({
@@ -207,13 +408,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
 
     console.log('[Store] Record created from task:', newRecord.id);
+    get().persist();
     return newRecord;
   },
 
   addRecord: (recordData) => {
     const newRecord: VisitRecord = {
       ...recordData,
-      id: generateId('record')
+      id: generateId('record'),
+      followUps: [],
+      followUpStatus: (recordData as any).followUpStatus
     };
 
     set((state) => ({
@@ -221,7 +425,85 @@ export const useAppStore = create<AppState>((set, get) => ({
       lastSavedAt: new Date().toISOString()
     }));
 
+    get().persist();
     return newRecord;
+  },
+
+  addFollowUp: (recordId, content, contactMethod = 'phone') => {
+    const newFollowUp: FollowUpRecord = {
+      id: generateId('fu'),
+      recordId,
+      content,
+      operator: '当前用户',
+      time: new Date().toISOString(),
+      status: 'pending',
+      contactMethod
+    };
+
+    set((state) => ({
+      records: state.records.map(r =>
+        r.id === recordId
+          ? {
+              ...r,
+              followUps: [...(r.followUps || []), newFollowUp],
+              followUpStatus: 'pending'
+            }
+          : r
+      ),
+      lastSavedAt: new Date().toISOString()
+    }));
+
+    console.log('[Store] FollowUp added:', recordId, content.slice(0, 30));
+    get().persist();
+    return newFollowUp;
+  },
+
+  completeFollowUp: (recordId, followUpId, resultSatisfaction) => {
+    const now = new Date().toISOString();
+    set((state) => {
+      const records = state.records.map(r => {
+        if (r.id !== recordId) return r;
+
+        const followUps = (r.followUps || []).map(f =>
+          f.id === followUpId
+            ? { ...f, status: 'completed' as const, resultSatisfaction, time: now }
+            : f
+        );
+
+        const allCompleted = followUps.length > 0 && followUps.every(f => f.status === 'completed');
+        let finalSatisfaction = r.satisfaction;
+        if (resultSatisfaction && resultSatisfaction > finalSatisfaction) {
+          finalSatisfaction = resultSatisfaction;
+        }
+
+        const statusMap: Record<number, VisitRecord['status']> = {
+          5: 'satisfied',
+          4: 'satisfied',
+          3: 'partially_satisfied',
+          2: 'partially_satisfied',
+          1: 'unsatisfied'
+        };
+
+        return {
+          ...r,
+          followUps,
+          followUpStatus: allCompleted ? 'completed' : 'pending',
+          satisfaction: finalSatisfaction,
+          status: allCompleted && finalSatisfaction >= 4 ? 'satisfied' : r.status,
+          result: allCompleted
+            ? `${r.result}\n\n【最终跟进】${followUps.find(f => f.id === followUpId)?.content || '已完成跟进'}`
+            : r.result
+        };
+      });
+
+      return {
+        records,
+        lastSavedAt: now
+      };
+    });
+
+    console.log('[Store] FollowUp completed:', recordId, followUpId);
+    get().persist();
   },
 
   requestEscalation: (taskId, department, reason) => {
@@ -230,38 +512,111 @@ export const useAppStore = create<AppState>((set, get) => ({
       throw new Error('Task not found');
     }
 
+    const now = new Date().toISOString();
+    const firstStage = {
+      id: generateId('stage'),
+      stage: 'applied' as EscalationStatus,
+      stageName: escalationStatusMap['applied'],
+      time: now,
+      operator: '当前用户',
+      note: `升级申请提交，原因：${reason}`
+    };
+
     const escalation: EscalationRecord = {
       id: generateId('esc'),
       taskId,
       department,
       departmentName: escalationDeptMap[department],
       reason,
-      status: 'pending',
-      requestTime: new Date().toISOString(),
-      handler: '待分配'
+      status: 'applied',
+      requestTime: now,
+      handler: '待分配',
+      stages: [firstStage]
     };
 
     set((state) => ({
       escalations: [escalation, ...state.escalations],
-      tasks: state.tasks.map(t =>
-        t.id === taskId
-          ? {
-              ...t,
-              escalation: {
-                escalated: true,
-                department: escalation.departmentName,
-                reason,
-                time: escalation.requestTime,
-                escalationId: escalation.id
-              }
-            }
-          : t
-      ),
-      lastSavedAt: new Date().toISOString()
+      tasks: state.tasks.map(t => {
+        if (t.id !== taskId) return t;
+        const withEsc = {
+          ...t,
+          escalation: {
+            escalated: true,
+            department: escalation.departmentName,
+            reason,
+            time: escalation.requestTime,
+            escalationId: escalation.id
+          }
+        };
+        return addTimelineToTask(withEsc, {
+          type: 'system',
+          typeName: '系统',
+          content: `已向【${escalation.departmentName}】申请升级处理：${reason}`,
+          author: '系统',
+          role: '系统'
+        });
+      }),
+      lastSavedAt: now
     }));
 
     console.log('[Store] Escalation requested:', escalation.id, department);
+    get().persist();
     return escalation;
+  },
+
+  advanceEscalation: (id, nextStatus, note, handler) => {
+    const now = new Date().toISOString();
+    const stageName = escalationStatusMap[nextStatus];
+
+    set((state) => {
+      const newStage = {
+        id: generateId('stage'),
+        stage: nextStatus,
+        stageName,
+        time: now,
+        operator: handler || '处理人员',
+        note
+      };
+
+      const escalations = state.escalations.map(e => {
+        if (e.id !== id) return e;
+        return {
+          ...e,
+          status: nextStatus,
+          stages: [...e.stages, newStage],
+          handler: handler || e.handler,
+          latestFeedback: note || e.latestFeedback,
+          responseTime: now
+        };
+      });
+
+      const targetEsc = escalations.find(e => e.id === id);
+      const tasks = targetEsc
+        ? state.tasks.map(t => {
+            if (t.id !== targetEsc.taskId) return t;
+            return addTimelineToTask(t, {
+              type: 'system',
+              typeName: '系统',
+              content: `升级【${stageName}】${note ? `：${note.slice(0, 40)}` : ''}`,
+              author: '系统',
+              role: '系统'
+            });
+          })
+        : state.tasks;
+
+      return {
+        escalations,
+        tasks,
+        lastSavedAt: now
+      };
+    });
+
+    console.log('[Store] Escalation advanced:', id, '→', nextStatus);
+    get().persist();
+  },
+
+  addEscalationStage: (id, status, note, operator = '处理人员') => {
+    get().advanceEscalation(id, status, note, operator);
   },
 
   updateEscalation: (id, updates) => {
@@ -270,6 +625,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       lastSavedAt: new Date().toISOString()
     }));
     console.log('[Store] Escalation updated:', id, updates);
+    get().persist();
   },
 
   setActiveTaskId: (id) => {
@@ -277,9 +633,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   clearAll: () => {
+    try {
+      Taro.removeStorageSync(STORAGE_KEY);
+    } catch (e) {
+      console.warn(e);
+    }
     set({
       tasks: initialTasks,
-      records: recordsData,
+      records: initialRecords,
       escalations: [],
       activeTaskId: null,
       lastSavedAt: null

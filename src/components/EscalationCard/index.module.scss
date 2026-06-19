@@ -34,13 +34,21 @@
   border-radius: $radius-xs;
   font-size: 22rpx;
 
-  &.pending {
+  &.applied {
     background: #FEF3C7;
     color: #D97706;
   }
-  &.processing {
+  &.accepted {
+    background: #E0E7FF;
+    color: #4F46E5;
+  }
+  &.in_progress {
     background: #DBEAFE;
     color: #2563EB;
+  }
+  &.feedback_given {
+    background: #CFFAFE;
+    color: #0891B2;
   }
   &.resolved {
     background: #D1FAE5;
